@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Black Friday - Plataforma de Retail Nacional</title>
+    <style>
+        /* === ESTILOS CSS === */
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            background: #f4f4f9; 
+            margin: 0; 
+            padding: 20px; 
+            text-align: center; 
+        }
+        header { 
+            background: #800020; 
+            color: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            margin-bottom: 20px; 
+        }
+        .banner { 
+            background: #ffcc00; 
+            color: black; 
+            font-weight: bold; 
+            padding: 10px; 
+            margin-bottom: 20px; 
+            animation: blink 1.5s infinite; 
+        }
+        .grid { 
+            display: flex; 
+            justify-content: center; 
+            gap: 20px; 
+            flex-wrap: wrap; 
+        }
+        .card { 
+            background: white; 
+            border: 1px solid #ddd; 
+            padding: 20px; 
+            border-radius: 8px; 
+            width: 250px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+        }
+        .precio-ant { 
+            text-decoration: line-through; 
+            color: #777; 
+        }
+        .precio-nuevo { 
+            color: #d9534f; 
+            font-size: 1.4em; 
+            font-weight: bold; 
+        }
+        button { 
+            background: #28a745; 
+            color: white; 
+            border: none; 
+            padding: 10px 15px; 
+            font-size: 1em; 
+            cursor: pointer; 
+            border-radius: 5px; 
+            width: 100%; 
+            margin-top: 10px; 
+            transition: background 0.2s;
+        }
+        button:hover { 
+            background: #218838; 
+        }
+        #log { 
+            margin-top: 15px; 
+            background: #222; 
+            color: #00ff00; 
+            padding: 15px; 
+            border-radius: 5px; 
+            font-family: monospace; 
+            text-align: left; 
+            max-width: 600px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            overflow-x: auto;
+        }
+        @keyframes blink { 
+            0% { opacity: 1; } 
+            50% { opacity: 0.7; } 
+            100% { opacity: 1; } 
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Gran Retail Nacional</h1>
+        <p>Módulo de Alta Demanda Test System (Azure Replatform)</p>
+    </header>
+
+    <div class="banner">⚡ EVENTO BLACK FRIDAY EN VIVO - SIMULACIÓN DE ALTA CARGA ELÁSTICA ⚡</div>
+
+    <div class="grid" id="productos-container">
+        <p>Cargando catálogo optimizado desde la nube...</p>
+    </div>
+
+
+    <div id="seccion-admin" style="display: none; margin-top: 40px; border-top: 2px dashed #ccc; padding-top: 20px;">
+        <div style="margin-bottom: 10px;">
+            <span style="font-size: 1.2em; font-weight: bold; margin-right: 15px;">Consola de Telemetría Elástica:</span>
+            <button id="btn-consola" onclick="toggleConsola()" style="display: inline-block; width: auto; margin: 0; padding: 5px 15px; background: #6c757d;">
+                Ocultar Consola ➖
+            </button>
+        </div>
+        <div id="log">Esperando transacciones de usuarios en Black Friday...</div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('productos-container');
+            const logDiv = document.getElementById('log');
+
+            // 1. Cargar productos desde la API del Backend (Público)
+            fetch('/api/productos')
+                .then(res => {
+                    if (!res.ok) throw new Error('Error al obtener productos');
+                    return res.json();
+                })
+                .then(productos => {
+                    container.innerHTML = ''; 
+                    productos.forEach(prod => {
+                        const card = document.createElement('div');
+                        card.className = 'card';
+                        card.innerHTML = `
+                            <h3>${prod.nombre}</h3>
+                            <p class="precio-ant">Antes: $${prod.precioOriginal}</p>
+                            <p class="precio-nuevo">Hoy: $${prod.precioBlackFriday}</p>
+                            <p>Stock Disponible: <span id="stock-${prod.id}">${prod.stock}</span></p>
+                            <button onclick="procesarCompra(${prod.id})">Comprar Ahora (Generar Tráfico)</button>
+                        `;
+                        container.appendChild(card);
+                    });
+                })
+                .catch(err => {
+                    logDiv.innerHTML = `<span style="color: #ff3333;">Error conectando con la API: ${err.message}</span>`;
+                    container.innerHTML = '<p>Error al cargar el catálogo de retail.</p>';
+                });
+
+            // 2. CONTROL SECRET PRIVADO PARA EL ADMINISTRADOR
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('admin') === 'true') {
+                document.getElementById('seccion-admin').style.display = 'block';
+            }
+        });
+
+        // 3. Simular compra enviando datos al servidor
+        function procesarCompra(id) {
+            const logDiv = document.getElementById('log');
+            
+            // Solo actualizamos el texto de la consola si está visible para el admin
+            if (document.getElementById('seccion-admin').style.display !== 'none') {
+                logDiv.innerText = "Enviando transacción de compra a Azure App Service...";
+            }
+
+            fetch('/api/comprar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: id, cantidad: 1 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const stockSpan = document.getElementById(`stock-${id}`);
+                if (!data.error && stockSpan) {
+                    stockSpan.innerText = data.stockRestante;
+                }
+                
+                // Si el panel de admin está activo, pintamos la telemetría del servidor
+                if (document.getElementById('seccion-admin').style.display !== 'none') {
+                    if (data.error) {
+                        logDiv.innerHTML = `<span style="color: #ff3333;">ALERTA DE NEGOCIO: ${data.error}</span>`;
+                    } else {
+                        logDiv.innerHTML = `
+                            [ÉXITO] Transacción de Black Friday procesada de forma segura.<br>
+                            [ESTADO] ${data.mensaje} -> Artículo adquirido: <strong>${data.producto}</strong><br>
+                            [TELEMETRÍA AZURE] Respondido elásticamente por la Instancia:<br>
+                            <small style="color: #00ffff; font-weight: bold;">${data.instanciaServidor}</small>
+                        `;
+                    }
+                }
+            })
+            .catch(err => {
+                if (document.getElementById('seccion-admin').style.display !== 'none') {
+                    logDiv.innerHTML = `<span style="color: #ff3333;">[CAÍDA] Error en la petición de red: ${err}</span>`;
+                }
+            });
+        }
+
+        // 4. Función para el botón Minimizar / Maximizar
+        function toggleConsola() {
+            const logDiv = document.getElementById('log');
+            const btn = document.getElementById('btn-consola');
+            
+            if (logDiv.style.display === 'none') {
+                logDiv.style.display = 'block';
+                btn.innerText = 'Ocultar Consola ➖';
+                btn.style.background = '#6c757d';
+            } else {
+                logDiv.style.display = 'none';
+                btn.innerText = 'Mostrar Consola 👁️‍🗨️';
+                btn.style.background = '#007bff';
+            }
+        }
+    </script>
+</body>
+</html>
